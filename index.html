@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ADELAE Textile Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,300;0,6..96,400;0,6..96,700;1,6..96,300;1,6..96,400&family=Cormorant+Garamond:ital,wght@0,300;0,600;1,300;1,600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --bg:         #ece5da;
+  --surface:    #f4ede1;
+  --surface2:   #e9dfd2;
+  --surface3:   #dfd3c4;
+  --border:     #c4b8a8;
+  --border-lt:  #d9cfc1;
+  --text:       #221510;
+  --muted:      #7d6e62;
+  --red:        #8b1a1a;
+  --red-hi:     #a82222;
+  --red-dim:    rgba(139,26,26,0.38);   /* inactive filter text/dot */
+  --red-wash:   rgba(139,26,26,0.05);   /* inactive filter bg tint */
+  --red-track:  rgba(139,26,26,0.14);   /* inactive slider track */
+  --tag-bg:     #e4d9cc;
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+body { background:var(--bg); color:var(--text); font-family:'Segoe UI',system-ui,sans-serif; min-height:100vh; display:flex; flex-direction:column; }
+
+/* ═══════ HEADER ═══════ */
+header { background:var(--surface); border-bottom:1px solid var(--border); padding:0 28px; display:flex; align-items:center; justify-content:space-between; flex-shrink:0; height:68px; position:relative; }
+header::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:var(--red); }
+.header-brand { display:flex; flex-direction:column; }
+.header-title { font-family:'Bodoni Moda',Georgia,serif; font-weight:700; font-size:20px; letter-spacing:0.38em; text-indent:0.38em; text-transform:uppercase; color:var(--red); line-height:1; }
+.header-sub   { font-family:'Cormorant Garamond',Georgia,serif; font-style:italic; font-weight:300; font-size:12px; letter-spacing:0.28em; color:var(--muted); margin-top:5px; word-spacing:0.15em; }
+.header-ornament { display:flex; align-items:center; gap:10px; }
+.orn-line { width:36px; height:1px; background:var(--border); }
+.orn-heart { position:relative; width:20px; height:20px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.orn-heart svg { position:absolute; top:0; left:0; width:100%; height:100%; }
+.orn-heart-a { position:relative; z-index:1; font-family:'Bodoni Moda',Georgia,serif; font-weight:700; font-size:9px; color:#fff; line-height:1; margin-top:2px; letter-spacing:0; }
+.header-btns { display:flex; align-items:center; gap:10px; }
+.ig-link { display:flex; align-items:center; gap:6px; text-decoration:none; color:var(--muted); font-family:'Cormorant Garamond',Georgia,serif; font-style:italic; font-size:11px; letter-spacing:0.14em; border-bottom:1px solid transparent; padding-bottom:1px; transition:color .2s,border-color .2s; margin-right:4px; }
+.ig-link:hover { color:var(--red); border-color:var(--red-dim); }
+.ig-link svg { flex-shrink:0; transition:stroke .2s; }
+.ig-link:hover svg { stroke:var(--red); }
+.hdr-btn { font-family:'Bodoni Moda',Georgia,serif; font-weight:400; font-size:11px; letter-spacing:0.2em; text-transform:uppercase; border:none; padding:9px 20px; cursor:pointer; clip-path:polygon(5px 0,calc(100% - 5px) 0,100% 5px,100% calc(100% - 5px),calc(100% - 5px) 100%,5px 100%,0 calc(100% - 5px),0 5px); transition:opacity .2s,background .2s; }
+.hdr-btn-primary   { background:var(--red); color:#f4ede1; }
+.hdr-btn-primary:hover { background:var(--red-hi); }
+.hdr-btn-secondary { background:var(--surface2); color:var(--text); border:1px solid var(--border); }
+.hdr-btn-secondary:hover { border-color:var(--red); color:var(--red); }
+
+/* ═══════ LAYOUT ═══════ */
+.layout { display:flex; flex:1; height:calc(100vh - 68px); overflow:hidden; }
+
+/* ═══════ SIDEBAR ═══════ */
+.sidebar { width:264px; flex-shrink:0; background:var(--surface); border-right:1px solid var(--border); display:flex; flex-direction:column; overflow-y:auto; }
+.sidebar-head { padding:16px 20px 14px; border-bottom:1px solid var(--border-lt); display:flex; align-items:baseline; justify-content:space-between; flex-shrink:0; }
+.sidebar-head-title { font-family:'Bodoni Moda',Georgia,serif; font-weight:700; font-size:10px; letter-spacing:0.28em; text-transform:uppercase; color:var(--red); }
+.reset-link { font-size:10px; color:var(--muted); cursor:pointer; letter-spacing:0.06em; border-bottom:1px solid var(--border); transition:color .15s,border-color .15s; }
+.reset-link:hover { color:var(--red); border-color:var(--red); }
+
+/* ── filter attr ── */
+.filter-attr { padding:14px 20px 12px; border-bottom:1px solid var(--border-lt); transition:background 0.25s; }
+
+/* INACTIVE: muted red tint — not grey */
+.filter-attr.inactive { background: var(--red-wash); }
+.filter-attr.inactive .attr-name        { color: var(--red-dim); }
+.filter-attr.inactive .attr-toggle-dot  { background: transparent !important; border-color: var(--red-dim); }
+.filter-attr.inactive .attr-endpoints   { color: var(--red-dim); }
+.filter-attr.inactive .range-track      { background: var(--red-track); }
+.filter-attr.inactive .range-fill       { background: var(--red-dim); opacity:1; }
+.filter-attr.inactive .range-wrap input[type=range] { pointer-events:none; }
+.filter-attr.inactive .range-wrap input[type=range]::-webkit-slider-thumb { border-color:var(--red-dim); opacity:0.6; }
+
+.attr-toggle-row { display:flex; align-items:center; gap:8px; cursor:pointer; margin-bottom:11px; user-select:none; }
+.attr-toggle-dot { width:8px; height:8px; flex-shrink:0; border:1.5px solid var(--red); transform:rotate(45deg); transition:background 0.15s; }
+.filter-attr:not(.inactive) .attr-toggle-dot { background:var(--red); }
+.attr-name { font-family:'Bodoni Moda',Georgia,serif; font-size:11px; font-weight:400; letter-spacing:0.16em; text-transform:uppercase; color:var(--text); transition:color 0.2s; }
+
+.attr-endpoints { display:flex; justify-content:space-between; font-size:9px; color:var(--muted); margin-top:6px; letter-spacing:0.06em; text-transform:uppercase; }
+.range-wrap { position:relative; height:22px; display:flex; align-items:center; }
+.range-track { position:absolute; left:0; right:0; height:2px; background:var(--border); transition:background 0.2s; }
+.range-fill  { position:absolute; height:2px; background:var(--red); pointer-events:none; opacity:0.7; transition:background 0.2s; }
+.range-wrap input[type=range] { position:absolute; width:100%; -webkit-appearance:none; background:transparent; pointer-events:none; height:2px; }
+.range-wrap input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:14px; height:14px; background:var(--surface); border:1.5px solid var(--red); cursor:pointer; pointer-events:all; clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%); transition:transform .1s,border-color .2s; }
+.range-wrap input[type=range]::-webkit-slider-thumb:hover { transform:scale(1.3); }
+
+.sidebar-sort { padding:14px 20px 18px; }
+.sidebar-sort label { font-family:'Bodoni Moda',Georgia,serif; font-size:10px; letter-spacing:0.2em; text-transform:uppercase; color:var(--muted); display:block; margin-bottom:8px; }
+.sort-select { width:100%; background:var(--surface2); border:1px solid var(--border); color:var(--text); padding:7px 10px; font-size:12px; cursor:pointer; font-family:inherit; clip-path:polygon(4px 0,calc(100% - 4px) 0,100% 4px,100% calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,0 calc(100% - 4px),0 4px); }
+.sort-select:focus { outline:1px solid var(--red); }
+
+/* ═══════ MAIN ═══════ */
+.main { flex:1; overflow-y:auto; padding:26px 28px; }
+.results-bar { display:flex; align-items:center; justify-content:space-between; margin-bottom:22px; }
+.results-count { font-family:'Bodoni Moda',Georgia,serif; font-style:italic; font-size:12px; color:var(--muted); letter-spacing:0.06em; }
+.search-input { background:var(--surface); border:1px solid var(--border); color:var(--text); padding:8px 14px; font-size:12px; width:220px; font-family:inherit; clip-path:polygon(4px 0,calc(100% - 4px) 0,100% 4px,100% calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,0 calc(100% - 4px),0 4px); }
+.search-input:focus { outline:1px solid var(--red); }
+.search-input::placeholder { color:var(--muted); font-style:italic; }
+.fabric-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(192px,1fr)); gap:16px; }
+
+/* ── CARD ── */
+.fabric-card { background:var(--surface); overflow:hidden; border:1px solid var(--border-lt); cursor:pointer; position:relative; transition:border-color .2s,box-shadow .2s; clip-path:polygon(7px 0,calc(100% - 7px) 0,100% 7px,100% calc(100% - 7px),calc(100% - 7px) 100%,7px 100%,0 calc(100% - 7px),0 7px); }
+.fabric-card:hover { border-color:var(--border); box-shadow:0 3px 18px rgba(34,21,16,.1); }
+.fabric-card .c-tl,.fabric-card .c-tr,.fabric-card .c-bl,.fabric-card .c-br { position:absolute; width:11px; height:11px; pointer-events:none; opacity:0; transition:opacity .2s; z-index:5; }
+.fabric-card:hover .c-tl,.fabric-card:hover .c-tr,.fabric-card:hover .c-bl,.fabric-card:hover .c-br { opacity:1; }
+.c-tl { top:0;    left:0;  border-top:1.5px solid var(--red); border-left:1.5px solid var(--red); }
+.c-tr { top:0;    right:0; border-top:1.5px solid var(--red); border-right:1.5px solid var(--red); }
+.c-bl { bottom:0; left:0;  border-bottom:1.5px solid var(--red); border-left:1.5px solid var(--red); }
+.c-br { bottom:0; right:0; border-bottom:1.5px solid var(--red); border-right:1.5px solid var(--red); }
+.card-thumb { width:100%; aspect-ratio:1; object-fit:cover; display:block; background:var(--surface2); }
+.card-no-img { width:100%; aspect-ratio:1; display:flex; align-items:center; justify-content:center; background:var(--surface2); }
+.no-img-mark { width:28px; height:28px; border:1.5px solid var(--border); transform:rotate(45deg); position:relative; }
+.no-img-mark::before,.no-img-mark::after { content:''; position:absolute; background:var(--border); }
+.no-img-mark::before { width:1px; height:100%; left:50%; top:0; }
+.no-img-mark::after  { width:100%; height:1px; top:50%; left:0; }
+.card-body { padding:11px 12px 12px; }
+.card-name { font-family:'Bodoni Moda',Georgia,serif; font-size:13px; font-weight:400; letter-spacing:0.04em; margin-bottom:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.card-tags { display:flex; gap:4px; flex-wrap:wrap; margin-bottom:9px; }
+.card-tag { font-size:9px; letter-spacing:0.1em; text-transform:uppercase; background:var(--tag-bg); color:var(--muted); padding:2px 7px; clip-path:polygon(3px 0,calc(100% - 3px) 0,100% 3px,100% calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,0 calc(100% - 3px),0 3px); }
+.card-attrs { display:flex; flex-direction:column; gap:5px; }
+.card-attr-row { display:flex; align-items:center; gap:8px; }
+.a-label { font-size:9px; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); width:50px; flex-shrink:0; }
+.card-attr-bar { flex:1; height:3px; background:var(--surface3); position:relative; }
+.card-attr-fill { position:absolute; left:0; top:0; bottom:0; background:var(--red); opacity:0.55; }
+.card-delete { position:absolute; top:7px; right:7px; background:rgba(244,237,225,.92); border:1px solid var(--border); color:var(--muted); width:20px; height:20px; cursor:pointer; font-size:10px; display:none; align-items:center; justify-content:center; z-index:6; clip-path:polygon(3px 0,calc(100% - 3px) 0,100% 3px,100% calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,0 calc(100% - 3px),0 3px); transition:color .15s; }
+.card-delete:hover { color:var(--red); }
+.fabric-card:hover .card-delete { display:flex; }
+
+/* fabric number badge */
+.card-num { position:absolute; top:7px; left:7px; font-family:'Bodoni Moda',Georgia,serif; font-size:9px; letter-spacing:0.1em; background:rgba(244,237,225,0.88); color:var(--red); padding:2px 6px; z-index:6; clip-path:polygon(3px 0,calc(100% - 3px) 0,100% 3px,100% calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,0 calc(100% - 3px),0 3px); }
+
+/* empty state */
+.empty-state { grid-column:1/-1; text-align:center; padding:72px 20px; color:var(--muted); }
+.empty-ornament { display:flex; align-items:center; justify-content:center; gap:12px; margin-bottom:18px; opacity:0.45; }
+.e-line    { width:40px; height:1px; background:var(--border); }
+.e-diamond { width:8px; height:8px; border:1.5px solid var(--muted); transform:rotate(45deg); }
+.empty-state h3 { font-family:'Bodoni Moda',Georgia,serif; font-weight:400; font-size:17px; letter-spacing:0.1em; color:var(--text); margin-bottom:8px; }
+.empty-state p  { font-size:12px; line-height:1.7; }
+
+/* ═══════ ADD/EDIT MODAL ═══════ */
+.modal-overlay { position:fixed; inset:0; background:rgba(34,21,16,.55); display:none; align-items:center; justify-content:center; z-index:200; backdrop-filter:blur(2px); }
+.modal-overlay.open { display:flex; }
+.modal { background:var(--surface); width:520px; max-height:92vh; overflow-y:auto; padding:30px; display:flex; flex-direction:column; gap:20px; box-shadow:0 24px 80px rgba(34,21,16,.25); position:relative; clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px),0 10px); }
+.modal .c-tl,.modal .c-tr,.modal .c-bl,.modal .c-br { position:absolute; width:14px; height:14px; pointer-events:none; z-index:5; }
+.modal-title-row { display:flex; align-items:center; gap:12px; }
+.modal h2 { font-family:'Bodoni Moda',Georgia,serif; font-weight:700; font-size:14px; letter-spacing:0.28em; text-transform:uppercase; color:var(--red); white-space:nowrap; }
+.modal-title-rule { flex:1; height:1px; background:var(--border-lt); }
+.modal-name-row { display:flex; gap:14px; align-items:flex-start; }
+.modal-img-upload { width:84px; height:84px; border:1.5px dashed var(--border); background:var(--surface2); display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; overflow:hidden; position:relative; clip-path:polygon(5px 0,calc(100% - 5px) 0,100% 5px,100% calc(100% - 5px),calc(100% - 5px) 100%,5px 100%,0 calc(100% - 5px),0 5px); transition:border-color .2s; }
+.modal-img-upload:hover { border-color:var(--red); }
+.modal-img-upload img { width:100%; height:100%; object-fit:cover; position:absolute; }
+.modal-img-upload input { display:none; }
+.modal-img-upload span { font-family:'Bodoni Moda',Georgia,serif; font-style:italic; font-size:10px; color:var(--muted); text-align:center; line-height:1.5; letter-spacing:0.06em; }
+.modal-name-field { flex:1; display:flex; flex-direction:column; gap:6px; }
+.modal-field-label { font-family:'Bodoni Moda',Georgia,serif; font-size:9px; letter-spacing:0.22em; text-transform:uppercase; color:var(--muted); }
+.modal-name-field input { background:var(--surface2); border:1px solid var(--border); color:var(--text); padding:9px 12px; font-size:14px; width:100%; font-family:'Bodoni Moda',Georgia,serif; font-style:italic; clip-path:polygon(3px 0,calc(100% - 3px) 0,100% 3px,100% calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,0 calc(100% - 3px),0 3px); }
+.modal-name-field input:focus { outline:1px solid var(--red); }
+.modal-name-field input::placeholder { opacity:0.5; }
+.modal-tags-label { font-family:'Bodoni Moda',Georgia,serif; font-size:9px; letter-spacing:0.22em; text-transform:uppercase; color:var(--muted); margin-top:10px; margin-bottom:7px; display:block; }
+.modal-tags { display:flex; flex-wrap:wrap; gap:5px; }
+.tag-chip { padding:4px 10px; background:var(--tag-bg); font-size:10px; letter-spacing:0.08em; text-transform:uppercase; cursor:pointer; border:1px solid transparent; transition:all .15s; user-select:none; clip-path:polygon(3px 0,calc(100% - 3px) 0,100% 3px,100% calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,0 calc(100% - 3px),0 3px); color:var(--muted); }
+.tag-chip:hover { border-color:var(--border); color:var(--text); }
+.tag-chip.selected { background:var(--red); color:#f4ede1; border-color:var(--red); }
+.modal-divider { display:flex; align-items:center; gap:10px; }
+.modal-divider-line { flex:1; height:1px; background:var(--border-lt); }
+.modal-divider-diamond { width:5px; height:5px; background:var(--red); transform:rotate(45deg); opacity:0.5; flex-shrink:0; }
+.modal-attrs { display:flex; flex-direction:column; gap:15px; }
+.modal-attr-header { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; }
+.modal-attr-name { font-family:'Bodoni Moda',Georgia,serif; font-size:11px; letter-spacing:0.16em; text-transform:uppercase; font-weight:400; color:var(--text); }
+.modal-attr-val  { font-family:'Bodoni Moda',Georgia,serif; font-style:italic; font-size:11px; color:var(--muted); }
+.modal-slider { width:100%; -webkit-appearance:none; height:2px; cursor:pointer; outline:none; }
+.modal-slider::-webkit-slider-thumb { -webkit-appearance:none; width:16px; height:16px; background:var(--surface); border:1.5px solid var(--red); cursor:pointer; clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%); }
+.modal-attr-endpoints { display:flex; justify-content:space-between; font-size:9px; color:var(--muted); margin-top:5px; letter-spacing:0.08em; text-transform:uppercase; }
+.modal-actions { display:flex; gap:10px; justify-content:flex-end; padding-top:2px; }
+.modal-actions button { font-family:'Bodoni Moda',Georgia,serif; font-size:10px; letter-spacing:0.18em; text-transform:uppercase; padding:9px 20px; cursor:pointer; border:1px solid var(--border); background:transparent; color:var(--muted); clip-path:polygon(4px 0,calc(100% - 4px) 0,100% 4px,100% calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,0 calc(100% - 4px),0 4px); transition:all .15s; }
+.modal-actions .btn-save { background:var(--red); border-color:var(--red); color:#f4ede1; }
+.modal-actions .btn-save:hover { background:var(--red-hi); }
+.modal-actions .btn-cancel:hover { border-color:var(--red); color:var(--red); }
+
+/* ═══════ COLLAGE MODAL ═══════ */
+.collage-overlay { position:fixed; inset:0; background:rgba(14,8,5,.9); display:none; flex-direction:column; z-index:300; backdrop-filter:blur(4px); }
+.collage-overlay.open { display:flex; }
+
+.collage-header { flex-shrink:0; padding:14px 24px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,.07); }
+.collage-title { font-family:'Bodoni Moda',Georgia,serif; font-weight:700; font-size:12px; letter-spacing:0.36em; text-transform:uppercase; color:#f4ede1; }
+.collage-sub   { font-family:'Bodoni Moda',Georgia,serif; font-style:italic; font-size:10px; letter-spacing:0.18em; color:rgba(244,237,225,.4); margin-top:2px; }
+.collage-toolbar { display:flex; align-items:center; gap:8px; }
+
+.coll-btn { font-family:'Bodoni Moda',Georgia,serif; font-size:10px; letter-spacing:0.18em; text-transform:uppercase; padding:7px 16px; cursor:pointer; border:1px solid; transition:all .2s; clip-path:polygon(4px 0,calc(100% - 4px) 0,100% 4px,100% calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,0 calc(100% - 4px),0 4px); }
+.coll-btn-primary { background:var(--red); border-color:var(--red); color:#f4ede1; }
+.coll-btn-primary:hover { background:var(--red-hi); border-color:var(--red-hi); }
+.coll-btn-ghost   { background:transparent; border-color:rgba(244,237,225,.22); color:rgba(244,237,225,.65); }
+.coll-btn-ghost:hover { border-color:rgba(244,237,225,.55); color:#f4ede1; }
+.coll-btn-close   { background:transparent; border-color:rgba(244,237,225,.15); color:rgba(244,237,225,.4); padding:7px 12px; }
+.coll-btn-close:hover { border-color:var(--red); color:var(--red); }
+
+.style-pills { display:flex; gap:5px; }
+.style-pill { font-family:'Bodoni Moda',Georgia,serif; font-size:9px; letter-spacing:0.14em; text-transform:uppercase; padding:6px 12px; cursor:pointer; border:1px solid rgba(244,237,225,.18); color:rgba(244,237,225,.45); clip-path:polygon(3px 0,calc(100% - 3px) 0,100% 3px,100% calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,0 calc(100% - 3px),0 3px); transition:all .15s; background:transparent; }
+.style-pill.active { border-color:var(--red); color:var(--red); background:rgba(139,26,26,.12); }
+.style-pill:not(.active):hover { border-color:rgba(244,237,225,.4); color:rgba(244,237,225,.75); }
+
+/* collage body: selector + canvas */
+.collage-body { flex:1; display:flex; overflow:hidden; }
+
+/* ── Fabric selector panel ── */
+.collage-selector { width:180px; flex-shrink:0; border-right:1px solid rgba(255,255,255,.07); display:flex; flex-direction:column; overflow:hidden; }
+.selector-head { flex-shrink:0; padding:10px 14px 8px; border-bottom:1px solid rgba(255,255,255,.06); display:flex; align-items:center; justify-content:space-between; }
+.selector-label { font-family:'Bodoni Moda',Georgia,serif; font-size:9px; letter-spacing:0.22em; text-transform:uppercase; color:rgba(244,237,225,.5); }
+.selector-links { display:flex; gap:8px; }
+.sel-link { font-size:9px; letter-spacing:0.1em; color:rgba(244,237,225,.35); cursor:pointer; border-bottom:1px solid rgba(244,237,225,.2); transition:color .15s; }
+.sel-link:hover { color:var(--red); border-color:var(--red); }
+
+.selector-list { flex:1; overflow-y:auto; padding:8px; display:flex; flex-direction:column; gap:6px; }
+
+.sel-item { display:flex; align-items:center; gap:8px; cursor:pointer; padding:5px 6px; border:1px solid transparent; clip-path:polygon(3px 0,calc(100% - 3px) 0,100% 3px,100% calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,0 calc(100% - 3px),0 3px); transition:border-color .15s,background .15s; user-select:none; }
+.sel-item:hover   { border-color:rgba(244,237,225,.14); background:rgba(244,237,225,.04); }
+.sel-item.selected { border-color:var(--red); background:rgba(139,26,26,.15); }
+
+.sel-num { font-family:'Bodoni Moda',Georgia,serif; font-size:10px; letter-spacing:0.08em; color:var(--red); width:22px; text-align:right; flex-shrink:0; }
+.sel-item:not(.selected) .sel-num { color:rgba(244,237,225,.3); }
+
+.sel-thumb { width:36px; height:36px; object-fit:cover; flex-shrink:0; clip-path:polygon(3px 0,calc(100% - 3px) 0,100% 3px,100% calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,0 calc(100% - 3px),0 3px); }
+.sel-no-thumb { width:36px; height:36px; flex-shrink:0; background:rgba(244,237,225,.06); display:flex; align-items:center; justify-content:center; }
+.sel-no-thumb-mark { width:12px; height:12px; border:1px solid rgba(244,237,225,.18); transform:rotate(45deg); }
+
+.sel-name { font-family:'Bodoni Moda',Georgia,serif; font-size:10px; color:rgba(244,237,225,.55); letter-spacing:0.03em; flex:1; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.sel-item.selected .sel-name { color:rgba(244,237,225,.85); }
+
+.sel-check { width:9px; height:9px; border:1px solid rgba(244,237,225,.2); transform:rotate(45deg); flex-shrink:0; transition:background .15s,border-color .15s; }
+.sel-item.selected .sel-check { background:var(--red); border-color:var(--red); }
+
+/* ── Canvas area ── */
+.collage-canvas-wrap { flex:1; display:flex; align-items:center; justify-content:center; overflow:hidden; padding:20px; }
+#collageCanvas { max-width:100%; max-height:100%; display:block; box-shadow:0 6px 50px rgba(0,0,0,.6); }
+.collage-empty-msg { display:none; flex-direction:column; align-items:center; gap:12px; font-family:'Bodoni Moda',Georgia,serif; color:rgba(244,237,225,.35); text-align:center; }
+.collage-empty-msg h3 { font-weight:400; font-size:15px; letter-spacing:0.1em; }
+.collage-empty-msg p  { font-style:italic; font-size:11px; letter-spacing:0.06em; }
+.cem-diamond { width:16px; height:16px; border:1px solid rgba(244,237,225,.22); transform:rotate(45deg); }
+
+/* toast */
+.toast { position:fixed; bottom:22px; left:50%; transform:translateX(-50%) translateY(8px); background:var(--red); color:#f4ede1; padding:9px 20px; font-family:'Bodoni Moda',Georgia,serif; font-style:italic; font-size:12px; letter-spacing:0.08em; opacity:0; transition:all .25s; pointer-events:none; z-index:999; white-space:nowrap; clip-path:polygon(5px 0,calc(100% - 5px) 0,100% 5px,100% calc(100% - 5px),calc(100% - 5px) 100%,5px 100%,0 calc(100% - 5px),0 5px); }
+.toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+::-webkit-scrollbar { width:4px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--border); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-brand">
+    <div class="header-title">ADELAE</div>
+    <div class="header-sub">Textile Studio &nbsp;·&nbsp; Tag &nbsp;·&nbsp; Sort &nbsp;·&nbsp; Discover</div>
+  </div>
+  <div class="header-ornament">
+    <div class="orn-line"></div>
+    <div class="orn-heart">
+      <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M10 17S2 11.5 2 6.5a4 4 0 0 1 8-0.5 4 4 0 0 1 8 0.5C18 11.5 10 17 10 17Z" fill="#8b1a1a"/>
+      </svg>
+      <span class="orn-heart-a">A</span>
+    </div>
+    <div class="orn-line"></div>
+  </div>
+  <div class="header-btns">
+    <a class="ig-link" href="https://www.instagram.com/adelae_project/" target="_blank" rel="noopener">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
+        <circle cx="12" cy="12" r="4.5"/>
+        <circle cx="17.5" cy="6.5" r="0.8" fill="currentColor" stroke="none"/>
+      </svg>
+      @adelae_project
+    </a>
+    <button class="hdr-btn hdr-btn-secondary" id="openCollageBtn">◈ &nbsp;Collage</button>
+    <button class="hdr-btn hdr-btn-primary"   id="openAddBtn">＋ &nbsp;Add Fabric</button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-head">
+      <span class="sidebar-head-title">Filter</span>
+      <span class="reset-link" id="resetFilters">Reset all</span>
+    </div>
+    <div id="filterAttrs"></div>
+    <div class="sidebar-sort">
+      <label>Sort by</label>
+      <select class="sort-select" id="sortSelect">
+        <option value="newest">Newest first</option>
+        <option value="oldest">Oldest first</option>
+        <option value="name">Name A–Z</option>
+      </select>
+    </div>
+  </aside>
+  <main class="main">
+    <div class="results-bar">
+      <span class="results-count" id="resultsCount">0 fabrics</span>
+      <input type="text" class="search-input" id="searchInput" placeholder="Search by name or tag…">
+    </div>
+    <div class="fabric-grid" id="fabricGrid"></div>
+  </main>
+</div>
+
+<!-- ADD/EDIT MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <span class="c-tl"></span><span class="c-tr"></span><span class="c-bl"></span><span class="c-br"></span>
+    <div class="modal-title-row"><h2 id="modalTitle">Add Fabric</h2><div class="modal-title-rule"></div></div>
+    <div class="modal-name-row">
+      <div class="modal-img-upload" id="imgUploadArea">
+        <input type="file" id="imgFileInput" accept="image/*">
+        <img id="modalImgPreview" src="" alt="" style="display:none">
+        <span id="imgUploadLabel">Add<br>photo</span>
+      </div>
+      <div class="modal-name-field">
+        <label class="modal-field-label">Fabric name</label>
+        <input type="text" id="fabricNameInput" placeholder="e.g. Indigo Linen, Rust Tweed…">
+        <span class="modal-tags-label">Tags</span>
+        <div class="modal-tags" id="tagChips"></div>
+      </div>
+    </div>
+    <div class="modal-divider"><div class="modal-divider-line"></div><div class="modal-divider-diamond"></div><div class="modal-divider-line"></div></div>
+    <div class="modal-attrs" id="modalAttrs"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-cancel" id="modalCancel">Cancel</button>
+      <button type="button" class="btn-save"   id="modalSave">Save Fabric</button>
+    </div>
+  </div>
+</div>
+
+<!-- COLLAGE MODAL -->
+<div class="collage-overlay" id="collageOverlay">
+  <div class="collage-header">
+    <div>
+      <div class="collage-title">Textile Collage</div>
+      <div class="collage-sub">Generative — different every time</div>
+    </div>
+    <div class="collage-toolbar">
+      <div class="style-pills">
+        <button class="style-pill active" data-style="patchwork">Patchwork</button>
+        <button class="style-pill" data-style="layers">Layers</button>
+        <button class="style-pill" data-style="strips">Strips</button>
+      </div>
+      <button class="coll-btn coll-btn-primary" id="regenerateBtn">↻ &nbsp;Generate</button>
+      <button class="coll-btn coll-btn-ghost"   id="downloadBtn">↓ &nbsp;Save</button>
+      <button class="coll-btn coll-btn-close"   id="closeCollageBtn">✕</button>
+    </div>
+  </div>
+
+  <div class="collage-body">
+    <!-- Fabric selector -->
+    <div class="collage-selector">
+      <div class="selector-head">
+        <span class="selector-label">Fabrics</span>
+        <div class="selector-links">
+          <span class="sel-link" id="selAll">All</span>
+          <span class="sel-link" id="selNone">None</span>
+        </div>
+      </div>
+      <div class="selector-list" id="selectorList"></div>
+    </div>
+
+    <!-- Canvas -->
+    <div class="collage-canvas-wrap">
+      <canvas id="collageCanvas" width="860" height="860"></canvas>
+      <div class="collage-empty-msg" id="collageEmptyMsg">
+        <div class="cem-diamond"></div>
+        <h3>No fabrics selected</h3>
+        <p>Choose fabrics from the panel<br>or add photos to your library</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── CONSTANTS ────────────────────────────────────────────────────────────
+const ATTRS = [
+  { id:'texture', name:'Texture',          lo:'Smooth',        hi:'Rough / Nubby'    },
+  { id:'color',   name:'Color Intensity',  lo:'Neutral / Muted',hi:'Bold / Vibrant'  },
+  { id:'pattern', name:'Pattern',          lo:'Solid',         hi:'Heavily Patterned'},
+  { id:'weight',  name:'Weight',           lo:'Sheer / Light', hi:'Heavy / Thick'    },
+  { id:'warmth',  name:'Color Temperature',lo:'Cool Tones',    hi:'Warm Tones'       },
+  { id:'sheen',   name:'Sheen',            lo:'Matte',         hi:'Glossy'           },
+  { id:'stretch', name:'Stretch',          lo:'Rigid',         hi:'Very Stretchy'    },
+];
+const TAGS = ['Cotton','Linen','Silk','Wool','Velvet','Denim','Knit','Woven','Printed','Solid','Vintage','Natural'];
+
+// ─── SUPABASE ─────────────────────────────────────────────────────────────
+const SUPA_URL = 'https://xihlygbmsnauvizvnzlt.supabase.co';
+const SUPA_KEY = 'sb_publishable_W_0OgaKXdl1XdZacgnfAkg_2oYi9ycD';
+const sb = supabase.createClient(SUPA_URL, SUPA_KEY);
+
+// Map DB row → app fabric object
+function normalizeFabric(f) {
+  return {
+    id:        f.id,
+    name:      f.name,
+    attrs:     f.attrs     || {},
+    tags:      f.tags      || [],
+    image_url: f.image_url || null,
+    imageData: f.image_url || null,   // used by render / collage code
+    createdAt: f.created_at,
+  };
+}
+
+async function loadLibrary() {
+  const { data, error } = await sb.from('fabrics').select('*').order('created_at', { ascending: true });
+  if (error) { console.error('Load error', error); showToast('Could not load library'); return; }
+  library = (data || []).map(normalizeFabric);
+  renderGrid();
+}
+
+// Real-time: refresh whenever any client inserts/deletes
+sb.channel('fabrics-changes')
+  .on('postgres_changes', { event: '*', schema: 'public', table: 'fabrics' }, () => loadLibrary())
+  .subscribe();
+
+// ─── STATE ────────────────────────────────────────────────────────────────
+let library       = [];
+let filters       = {};
+let activeFilters = new Set(ATTRS.map(a => a.id));
+let editingId     = null;
+let pendingImageData = null;   // base64 preview / existing URL
+let pendingImageFile = null;   // actual File for upload
+let collageStyle  = 'patchwork';
+let selectedForCollage = new Set();
+
+ATTRS.forEach(a => { filters[a.id] = [0, 100]; });
+
+// fabric numbers: sorted by createdAt ascending → oldest = #1
+function getFabricNumber(fabricId) {
+  const sorted = [...library].sort((a,b) => new Date(a.createdAt) - new Date(b.createdAt));
+  const idx = sorted.findIndex(f => f.id === fabricId);
+  return idx >= 0 ? idx + 1 : null;
+}
+function numberedLibrary() {
+  return [...library].sort((a,b) => new Date(a.createdAt) - new Date(b.createdAt))
+    .map((f, i) => ({ ...f, num: i + 1 }));
+}
+
+// ─── FILTER SIDEBAR ───────────────────────────────────────────────────────
+function buildFilterSidebar() {
+  const container = document.getElementById('filterAttrs');
+  container.innerHTML = '';
+  ATTRS.forEach(attr => {
+    const [lo, hi] = filters[attr.id];
+    const isActive = activeFilters.has(attr.id);
+    const block = document.createElement('div');
+    block.className = 'filter-attr' + (isActive ? '' : ' inactive');
+    block.innerHTML = `
+      <div class="attr-toggle-row" data-toggle="${attr.id}">
+        <div class="attr-toggle-dot"></div>
+        <span class="attr-name">${attr.name}</span>
+      </div>
+      <div class="range-wrap">
+        <div class="range-track"></div>
+        <div class="range-fill" id="rf-${attr.id}"></div>
+        <input type="range" min="0" max="100" value="${lo}" id="r-lo-${attr.id}">
+        <input type="range" min="0" max="100" value="${hi}" id="r-hi-${attr.id}">
+      </div>
+      <div class="attr-endpoints"><span>${attr.lo}</span><span>${attr.hi}</span></div>
+    `;
+    container.appendChild(block);
+
+    block.querySelector('.attr-toggle-row').addEventListener('click', () => {
+      if (activeFilters.has(attr.id)) activeFilters.delete(attr.id);
+      else activeFilters.add(attr.id);
+      block.classList.toggle('inactive', !activeFilters.has(attr.id));
+      renderGrid();
+    });
+
+    const loIn = document.getElementById(`r-lo-${attr.id}`);
+    const hiIn = document.getElementById(`r-hi-${attr.id}`);
+    function updateFill() {
+      const l = parseInt(loIn.value), h = parseInt(hiIn.value);
+      const fill = document.getElementById(`rf-${attr.id}`);
+      fill.style.left = l+'%'; fill.style.width = (h-l)+'%';
+    }
+    loIn.addEventListener('input', () => {
+      if (parseInt(loIn.value) > parseInt(hiIn.value)-5) loIn.value = parseInt(hiIn.value)-5;
+      filters[attr.id][0] = parseInt(loIn.value); updateFill(); renderGrid();
+    });
+    hiIn.addEventListener('input', () => {
+      if (parseInt(hiIn.value) < parseInt(loIn.value)+5) hiIn.value = parseInt(loIn.value)+5;
+      filters[attr.id][1] = parseInt(hiIn.value); updateFill(); renderGrid();
+    });
+    updateFill();
+  });
+}
+
+document.getElementById('resetFilters').addEventListener('click', () => {
+  ATTRS.forEach(a => { filters[a.id] = [0,100]; });
+  activeFilters = new Set(ATTRS.map(a => a.id));
+  buildFilterSidebar(); renderGrid();
+});
+
+// ─── MODAL ATTRS ──────────────────────────────────────────────────────────
+function buildModalAttrs(values={}) {
+  const c = document.getElementById('modalAttrs');
+  c.innerHTML = '';
+  ATTRS.forEach(attr => {
+    const val = values[attr.id] !== undefined ? values[attr.id] : 50;
+    const block = document.createElement('div');
+    block.className = 'modal-attr';
+    // Build children individually so there are no innerHTML/ID lookup issues
+    block.innerHTML = `
+      <div class="modal-attr-header">
+        <span class="modal-attr-name">${attr.name}</span>
+        <span class="modal-attr-val" id="mv-${attr.id}">${labelFor(attr, val)}</span>
+      </div>
+      <input type="range" class="modal-slider" min="0" max="100" value="${val}" id="ms-${attr.id}">
+      <div class="modal-attr-endpoints"><span>${attr.lo}</span><span>${attr.hi}</span></div>
+    `;
+    c.appendChild(block);
+    // Look up by ID after the block is in the document
+    const sl = document.getElementById('ms-' + attr.id);
+    const vl = document.getElementById('mv-' + attr.id);
+    if (sl) {
+      sl.style.background = 'linear-gradient(to right,var(--red) ' + val + '%,var(--border) ' + val + '%)';
+      sl.addEventListener('input', function() {
+        const v = parseInt(this.value);
+        if (vl) vl.textContent = labelFor(attr, v);
+        this.style.background = 'linear-gradient(to right,var(--red) ' + v + '%,var(--border) ' + v + '%)';
+      });
+    }
+  });
+}
+function labelFor(attr, v) {
+  if (v <= 15) return attr.lo;
+  if (v >= 85) return attr.hi;
+  if (v < 35)  return 'Mostly ' + attr.lo.split(' ')[0];
+  if (v > 65)  return 'Mostly ' + attr.hi.split(' ')[0];
+  return 'Mixed';
+}
+function getModalValues() {
+  const v = {};
+  ATTRS.forEach(a => {
+    const el = document.getElementById('ms-' + a.id);
+    v[a.id] = el ? parseInt(el.value) || 50 : 50;
+  });
+  return v;
+}
+
+// ─── TAGS ─────────────────────────────────────────────────────────────────
+let selectedTags = [];
+function buildTagChips(init=[]) {
+  selectedTags = [...init];
+  const c = document.getElementById('tagChips');
+  c.innerHTML = '';
+  TAGS.forEach(tag => {
+    const chip = document.createElement('div');
+    chip.className = 'tag-chip'+(selectedTags.includes(tag)?' selected':'');
+    chip.textContent = tag;
+    chip.addEventListener('click', () => {
+      if (selectedTags.includes(tag)) { selectedTags=selectedTags.filter(t=>t!==tag); chip.classList.remove('selected'); }
+      else { selectedTags.push(tag); chip.classList.add('selected'); }
+    });
+    c.appendChild(chip);
+  });
+}
+
+// ─── IMAGE UPLOAD ─────────────────────────────────────────────────────────
+document.getElementById('imgUploadArea').addEventListener('click', () => document.getElementById('imgFileInput').click());
+document.getElementById('imgFileInput').addEventListener('change', e => {
+  const file = e.target.files[0]; if (!file) return;
+  pendingImageFile = file;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    pendingImageData = ev.target.result;
+    const p = document.getElementById('modalImgPreview');
+    p.src = ev.target.result; p.style.display = 'block';
+    document.getElementById('imgUploadLabel').style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+});
+
+// ─── OPEN/CLOSE ADD MODAL ─────────────────────────────────────────────────
+function openAddModal() {
+  editingId=null; pendingImageData=null; pendingImageFile=null;
+  document.getElementById('modalTitle').textContent='Add Fabric';
+  document.getElementById('fabricNameInput').value='';
+  document.getElementById('modalImgPreview').style.display='none';
+  document.getElementById('imgUploadLabel').style.display='';
+  document.getElementById('imgFileInput').value='';
+  buildTagChips([]); buildModalAttrs({});
+  document.getElementById('modalOverlay').classList.add('open');
+  setTimeout(()=>document.getElementById('fabricNameInput').focus(),80);
+}
+function openEditModal(fabric) {
+  editingId=fabric.id; pendingImageData=fabric.image_url||null; pendingImageFile=null;
+  document.getElementById('modalTitle').textContent='Edit Fabric';
+  document.getElementById('fabricNameInput').value=fabric.name;
+  const p=document.getElementById('modalImgPreview');
+  if (fabric.imageData){p.src=fabric.imageData;p.style.display='block';document.getElementById('imgUploadLabel').style.display='none';}
+  else{p.src='';p.style.display='none';document.getElementById('imgUploadLabel').style.display='';}
+  document.getElementById('imgFileInput').value='';
+  buildTagChips(fabric.tags||[]); buildModalAttrs(fabric.attrs||{});
+  document.getElementById('modalOverlay').classList.add('open');
+  setTimeout(()=>document.getElementById('fabricNameInput').focus(),80);
+}
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); editingId=null; pendingImageData=null; pendingImageFile=null; }
+
+document.getElementById('openAddBtn').addEventListener('click', openAddModal);
+document.getElementById('modalCancel').addEventListener('click', closeModal);
+document.getElementById('modalOverlay').addEventListener('click', e=>{ if(e.target===document.getElementById('modalOverlay')) closeModal(); });
+document.getElementById('fabricNameInput').addEventListener('keydown', e=>{ if(e.key==='Enter') document.getElementById('modalSave').click(); if(e.key==='Escape') closeModal(); });
+
+// ─── SAVE ─────────────────────────────────────────────────────────────────
+document.getElementById('modalSave').addEventListener('click', async () => {
+  const name = document.getElementById('fabricNameInput').value.trim();
+  if (!name) {
+    document.getElementById('fabricNameInput').focus();
+    document.getElementById('fabricNameInput').style.outline='1px solid var(--red)';
+    setTimeout(()=>document.getElementById('fabricNameInput').style.outline='',1500);
+    return;
+  }
+  const btn = document.getElementById('modalSave');
+  btn.textContent = 'Saving…'; btn.disabled = true;
+  try {
+    // Upload new image if the user picked one
+    let image_url = editingId ? (library.find(f=>f.id===editingId)?.image_url || null) : null;
+    if (pendingImageFile) {
+      const ext  = pendingImageFile.name.split('.').pop() || 'jpg';
+      const path = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+      const { error: upErr } = await sb.storage.from('fabric-images').upload(path, pendingImageFile, { upsert: false });
+      if (upErr) throw upErr;
+      image_url = sb.storage.from('fabric-images').getPublicUrl(path).data.publicUrl;
+    }
+
+    const payload = { name, attrs: getModalValues(), tags: [...selectedTags], image_url };
+
+    if (editingId) {
+      const { error } = await sb.from('fabrics').update(payload).eq('id', editingId);
+      if (error) throw error;
+      showToast(`"${name}" updated`);
+    } else {
+      const { data, error } = await sb.from('fabrics').insert(payload).select().single();
+      if (error) throw error;
+      selectedForCollage.add(data.id);
+      showToast(`"${name}" added`);
+    }
+    closeModal();
+    await loadLibrary();
+  } catch (err) {
+    console.error('Save error', err);
+    showToast('Error saving — check connection');
+  } finally {
+    btn.textContent = 'Save Fabric'; btn.disabled = false;
+  }
+});
+
+// ─── RENDER GRID ──────────────────────────────────────────────────────────
+function renderGrid() {
+  const grid=document.getElementById('fabricGrid');
+  const search=document.getElementById('searchInput').value.toLowerCase();
+  const sort=document.getElementById('sortSelect').value;
+
+  let items = library.filter(f => {
+    const nm=f.name.toLowerCase().includes(search);
+    const tg=(f.tags||[]).some(t=>t.toLowerCase().includes(search));
+    if (search&&!nm&&!tg) return false;
+    for (const attr of ATTRS) {
+      if (!activeFilters.has(attr.id)) continue;
+      const [lo,hi]=filters[attr.id], val=(f.attrs||{})[attr.id]??50;
+      if (val<lo||val>hi) return false;
+    }
+    return true;
+  });
+
+  if (sort==='oldest') items.sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt));
+  else if (sort==='name') items.sort((a,b)=>a.name.localeCompare(b.name));
+
+  document.getElementById('resultsCount').textContent =
+    `${items.length} of ${library.length} fabric${library.length!==1?'s':''}`;
+
+  if (!items.length) {
+    grid.innerHTML=`<div class="empty-state">
+      <div class="empty-ornament"><div class="e-line"></div><div class="e-diamond"></div><div class="e-line"></div></div>
+      <h3>${library.length?'No fabrics match':'No fabrics yet'}</h3>
+      <p>${library.length?'Try widening filters or toggling some off.':'Click &ldquo;Add Fabric&rdquo; to begin your collection.'}</p>
+    </div>`;
+    return;
+  }
+
+  grid.innerHTML='';
+  items.forEach(fabric => {
+    const num = getFabricNumber(fabric.id);
+    const card=document.createElement('div');
+    card.className='fabric-card';
+    const imgHtml=fabric.imageData
+      ?`<img class="card-thumb" src="${fabric.imageData}" alt="${fabric.name}">`
+      :`<div class="card-no-img"><div class="no-img-mark"></div></div>`;
+    const attrBars=ATTRS.map(a=>{
+      const v=(fabric.attrs||{})[a.id]??50;
+      return `<div class="card-attr-row"><span class="a-label">${a.name.split(' ')[0]}</span><div class="card-attr-bar"><div class="card-attr-fill" style="width:${v}%"></div></div></div>`;
+    }).join('');
+    const tagHtml=(fabric.tags||[]).slice(0,3).map(t=>`<span class="card-tag">${t}</span>`).join('');
+    card.innerHTML=`${imgHtml}
+      <span class="c-tl"></span><span class="c-tr"></span><span class="c-bl"></span><span class="c-br"></span>
+      <div class="card-num">${String(num).padStart(2,'0')}</div>
+      <button class="card-delete" data-id="${fabric.id}">✕</button>
+      <div class="card-body">
+        <div class="card-name">${fabric.name}</div>
+        ${tagHtml?`<div class="card-tags">${tagHtml}</div>`:''}
+        <div class="card-attrs">${attrBars}</div>
+      </div>`;
+    card.querySelector('.card-delete').addEventListener('click', async e=>{
+      e.stopPropagation();
+      try {
+        if (fabric.image_url) {
+          const path = fabric.image_url.split('/fabric-images/').pop();
+          if (path) await sb.storage.from('fabric-images').remove([path]);
+        }
+        const { error } = await sb.from('fabrics').delete().eq('id', fabric.id);
+        if (error) throw error;
+        selectedForCollage.delete(fabric.id);
+        showToast('Fabric removed');
+        await loadLibrary();
+      } catch(err) { console.error('Delete error', err); showToast('Error removing fabric'); }
+    });
+    card.addEventListener('click', e=>{ if(e.target.closest('.card-delete')) return; openEditModal(fabric); });
+    grid.appendChild(card);
+  });
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────
+loadLibrary();   // fetch shared library from Supabase on page load
+document.getElementById('searchInput').addEventListener('input', renderGrid);
+document.getElementById('sortSelect').addEventListener('change', renderGrid);
+
+// ═══════════════════════════════════════════════════════════════════════════
+// COLLAGE
+// ═══════════════════════════════════════════════════════════════════════════
+document.getElementById('openCollageBtn').addEventListener('click', openCollage);
+document.getElementById('closeCollageBtn').addEventListener('click', closeCollage);
+document.getElementById('regenerateBtn').addEventListener('click', generateCollage);
+document.getElementById('downloadBtn').addEventListener('click', downloadCollage);
+document.getElementById('selAll').addEventListener('click',  ()=>{ numberedLibrary().forEach(f=>selectedForCollage.add(f.id)); buildSelector(); generateCollage(); });
+document.getElementById('selNone').addEventListener('click', ()=>{ selectedForCollage.clear(); buildSelector(); generateCollage(); });
+
+document.querySelectorAll('.style-pill').forEach(pill => {
+  pill.addEventListener('click', ()=>{
+    document.querySelectorAll('.style-pill').forEach(p=>p.classList.remove('active'));
+    pill.classList.add('active');
+    collageStyle=pill.dataset.style;
+    generateCollage();
+  });
+});
+
+function openCollage() {
+  // default: select all that have images
+  if (selectedForCollage.size===0) {
+    library.filter(f=>f.imageData).forEach(f=>selectedForCollage.add(f.id));
+  }
+  buildSelector();
+  document.getElementById('collageOverlay').classList.add('open');
+  generateCollage();
+}
+function closeCollage() { document.getElementById('collageOverlay').classList.remove('open'); }
+
+function buildSelector() {
+  const list=document.getElementById('selectorList');
+  list.innerHTML='';
+  const numbered=numberedLibrary();
+  if (!numbered.length) {
+    list.innerHTML=`<div style="padding:20px 10px;text-align:center;font-family:'Bodoni Moda',Georgia,serif;font-style:italic;font-size:10px;color:rgba(244,237,225,.3);letter-spacing:0.06em;">No fabrics yet</div>`;
+    return;
+  }
+  numbered.forEach(f => {
+    const isSelected=selectedForCollage.has(f.id);
+    const item=document.createElement('div');
+    item.className='sel-item'+(isSelected?' selected':'');
+    const thumbHtml=f.imageData
+      ?`<img class="sel-thumb" src="${f.imageData}" alt="">`
+      :`<div class="sel-no-thumb"><div class="sel-no-thumb-mark"></div></div>`;
+    item.innerHTML=`
+      <span class="sel-num">${String(f.num).padStart(2,'0')}</span>
+      ${thumbHtml}
+      <span class="sel-name">${f.name}</span>
+      <div class="sel-check"></div>
+    `;
+    item.addEventListener('click', ()=>{
+      if (selectedForCollage.has(f.id)) selectedForCollage.delete(f.id);
+      else selectedForCollage.add(f.id);
+      item.classList.toggle('selected', selectedForCollage.has(f.id));
+      item.querySelector('.sel-num').style.color = selectedForCollage.has(f.id) ? 'var(--red)' : 'rgba(244,237,225,.3)';
+      generateCollage();
+    });
+    list.appendChild(item);
+  });
+}
+
+function downloadCollage() {
+  const canvas=document.getElementById('collageCanvas');
+  const a=document.createElement('a');
+  a.download='textile-collage.png';
+  a.href=canvas.toDataURL('image/png');
+  a.click();
+}
+
+// ─── GENERATE ─────────────────────────────────────────────────────────────
+function generateCollage() {
+  const canvas=document.getElementById('collageCanvas');
+  const emptyMsg=document.getElementById('collageEmptyMsg');
+  const fabrics=library.filter(f=>f.imageData && selectedForCollage.has(f.id));
+
+  if (!fabrics.length) {
+    canvas.style.display='none'; emptyMsg.style.display='flex'; return;
+  }
+  canvas.style.display='block'; emptyMsg.style.display='none';
+
+  Promise.all(fabrics.map(f=>new Promise(res=>{
+    const img=new Image();
+    const stretch = (f.attrs && f.attrs.stretch != null) ? f.attrs.stretch : 0;
+    img.onload=()=>res({img, stretch}); img.onerror=()=>res(null); img.src=f.imageData;
+  }))).then(imgs=>{
+    const loaded=imgs.filter(Boolean); if (!loaded.length) return;
+    const ctx=canvas.getContext('2d');
+    const W=canvas.width, H=canvas.height;
+    ctx.clearRect(0,0,W,H);
+
+    // background
+    ctx.fillStyle='#1a1008'; ctx.fillRect(0,0,W,H);
+
+    if      (collageStyle==='patchwork') drawPatchwork(ctx,W,H,loaded);
+    else if (collageStyle==='layers')    drawLayers(ctx,W,H,loaded);
+    else if (collageStyle==='strips')    drawStrips(ctx,W,H,loaded);
+
+    // vignette
+    const vg=ctx.createRadialGradient(W/2,H/2,W*0.28,W/2,H/2,W*0.7);
+    vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(10,5,2,.42)');
+    ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
+  });
+}
+
+function drawPatchwork(ctx,W,H,imgs) {
+  const cols=4, rows=4;
+  const pts=[];
+  for (let j=0;j<=rows;j++) for (let i=0;i<=cols;i++) {
+    const bx=(i/cols)*W, by=(j/rows)*H;
+    const jx=(i>0&&i<cols)?(Math.random()-.5)*(W/cols)*.55:0;
+    const jy=(j>0&&j<rows)?(Math.random()-.5)*(H/rows)*.55:0;
+    pts.push({x:bx+jx,y:by+jy});
+  }
+  let pi=0;
+  for (let j=0;j<rows;j++) {
+    for (let i=0;i<cols;i++) {
+      const tl=pts[j*(cols+1)+i], tr=pts[j*(cols+1)+i+1];
+      const bl=pts[(j+1)*(cols+1)+i], br=pts[(j+1)*(cols+1)+i+1];
+      // occasionally merge with next cell
+      let poly;
+      if (i<cols-1 && Math.random()<0.18) {
+        const tr2=pts[j*(cols+1)+i+2], br2=pts[(j+1)*(cols+1)+i+2];
+        poly=[tl,tr2,br2,bl]; i++;
+      } else { poly=[tl,tr,br,bl]; }
+      drawTexturedPatch(ctx,poly,imgs[pi%imgs.length]);
+      pi++;
+    }
+  }
+  // seam lines
+  for (let j=0;j<rows;j++) for (let i=0;i<cols;i++) {
+    const tl=pts[j*(cols+1)+i],tr=pts[j*(cols+1)+i+1];
+    const bl=pts[(j+1)*(cols+1)+i],br=pts[(j+1)*(cols+1)+i+1];
+    ctx.save(); ctx.beginPath();
+    ctx.moveTo(tl.x,tl.y);ctx.lineTo(tr.x,tr.y);ctx.lineTo(br.x,br.y);ctx.lineTo(bl.x,bl.y);ctx.closePath();
+    ctx.strokeStyle='rgba(236,229,218,.45)'; ctx.lineWidth=1.5; ctx.stroke(); ctx.restore();
+  }
+}
+
+function drawLayers(ctx,W,H,imgs) {
+  const n=Math.min(imgs.length*2,12);
+  for (let i=0;i<n;i++) {
+    const cx=W*(.1+Math.random()*.8), cy=H*(.1+Math.random()*.8);
+    const sz=Math.min(W,H)*(.22+Math.random()*.36);
+    const ang=Math.random()*Math.PI*2;
+    const poly=[];
+    for (let k=0;k<4;k++) {
+      const a=ang+(k/4)*Math.PI*2+(Math.random()-.5)*.6;
+      const r=sz*(.6+Math.random()*.4);
+      poly.push({x:cx+Math.cos(a)*r,y:cy+Math.sin(a)*r});
+    }
+    ctx.save(); ctx.globalAlpha=.78+Math.random()*.22;
+    drawTexturedPatch(ctx,poly,imgs[i%imgs.length]); ctx.restore();
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(poly[0].x,poly[0].y);
+    poly.forEach(p=>ctx.lineTo(p.x,p.y)); ctx.closePath();
+    ctx.strokeStyle='rgba(236,229,218,.35)'; ctx.lineWidth=1; ctx.stroke(); ctx.restore();
+  }
+}
+
+function drawStrips(ctx,W,H,imgs) {
+  const angle=(22+Math.random()*38)*Math.PI/180;
+  const diag=Math.sqrt(W*W+H*H);
+  const n=5+Math.floor(Math.random()*4);
+  const sw=diag/n;
+  ctx.save(); ctx.translate(W/2,H/2); ctx.rotate(angle);
+  for (let i=0;i<n;i++) {
+    const x=-diag/2+i*sw;
+    const poly=[{x,y:-diag/2},{x:x+sw,y:-diag/2},{x:x+sw,y:diag/2},{x,y:diag/2}];
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(poly[0].x,poly[0].y);
+    poly.forEach(p=>ctx.lineTo(p.x,p.y)); ctx.closePath(); ctx.clip();
+    const entry=imgs[i%imgs.length];
+    const simg=entry.img||entry, sstretch=entry.stretch!=null?entry.stretch:0;
+    const jit=(Math.random()-.5)*sw*.25;
+    drawFabricFit(ctx, simg, x+jit, -diag/2, sw+diag*.08, diag, sstretch);
+    ctx.restore();
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(x+sw,-diag/2); ctx.lineTo(x+sw,diag/2);
+    ctx.strokeStyle='rgba(236,229,218,.5)'; ctx.lineWidth=1.5; ctx.stroke(); ctx.restore();
+  }
+  ctx.restore();
+}
+
+// Draw img into rect (dx,dy,dw,dh) — stretch 0=cover-fit, 100=fill-distort
+function drawFabricFit(ctx, img, dx, dy, dw, dh, stretch) {
+  const t = Math.max(0, Math.min(100, stretch || 0)) / 100;
+  const iw = img.naturalWidth  || img.width  || 1;
+  const ih = img.naturalHeight || img.height || 1;
+  // Cover: scale so image fills the box while keeping aspect ratio
+  const scale = Math.max(dw / iw, dh / ih);
+  const cw = iw * scale, ch = ih * scale;
+  const cx = dx + (dw - cw) / 2, cy = dy + (dh - ch) / 2;
+  // Blend between cover (t=0) and full-fill/distort (t=1)
+  const fx = cx + (dx - cx) * t;
+  const fy = cy + (dy - cy) * t;
+  const fw = cw + (dw - cw) * t;
+  const fh = ch + (dh - ch) * t;
+  ctx.drawImage(img, fx, fy, fw, fh);
+}
+
+function drawTexturedPatch(ctx, poly, entry) {
+  const img     = entry.img    || entry;   // backwards-compat if bare img passed
+  const stretch = entry.stretch != null ? entry.stretch : 0;
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(poly[0].x,poly[0].y);
+  poly.forEach(p=>ctx.lineTo(p.x,p.y)); ctx.closePath(); ctx.clip();
+  const xs=poly.map(p=>p.x), ys=poly.map(p=>p.y);
+  const bx=Math.min(...xs), by=Math.min(...ys);
+  const bw=Math.max(...xs)-bx, bh=Math.max(...ys)-by;
+  // small random pan/zoom for variety, kept tighter for rigid fabrics
+  const sc  = 1 + Math.random()*(0.18 + (stretch/100)*0.28);
+  const ox  = (Math.random()-.5)*bw*.18, oy=(Math.random()-.5)*bh*.18;
+  drawFabricFit(ctx, img, bx+ox-bw*(sc-1)*.5, by+oy-bh*(sc-1)*.5, bw*sc, bh*sc, stretch);
+  // light sheen
+  const sh=ctx.createLinearGradient(bx,by,bx+bw,by+bh);
+  sh.addColorStop(0,'rgba(255,255,255,.07)'); sh.addColorStop(.5,'rgba(0,0,0,0)'); sh.addColorStop(1,'rgba(0,0,0,.14)');
+  ctx.fillStyle=sh; ctx.fill();
+  ctx.restore();
+}
+
+// ─── TOAST ────────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg) {
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2400);
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────
+buildFilterSidebar();
+renderGrid();
+</script>
+</body>
+</html>
